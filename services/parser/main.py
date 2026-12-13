@@ -90,7 +90,8 @@ async def import_file(file: UploadFile = File(...)):
         if not Path(BIN).exists():
             raise HTTPException(503, "B3D-декодер не установлен на сервере")
         model = folder / "model.obj"
-        result = subprocess.run([BIN, str(source), str(model)], capture_output=True, text=True, timeout=180)
+        spec_file = folder / "spec.csv"
+        result = subprocess.run([BIN, str(source), str(model), str(spec_file)], capture_output=True, text=True, timeout=180)
         if result.returncode != 0 or not model.exists():
             detail = (result.stderr or result.stdout or "Ошибка декодирования B3D")[-1500:]
             raise HTTPException(422, detail)
@@ -106,7 +107,7 @@ async def import_file(file: UploadFile = File(...)):
     metadata = {
         "id": project_id, "name": Path(name).stem, "format": fmt,
         "modelUrl": f"/api/models/{project_id}", "bounds": bounds,
-        "parts": parts, "sourceName": name
+        "parts": parts, "specUrl": f"/api/spec/{project_id}" if (folder / "spec.csv").exists() else None, "sourceName": name
     }
     (folder / "project.json").write_text(__import__("json").dumps(metadata, ensure_ascii=False), encoding="utf-8")
     return metadata

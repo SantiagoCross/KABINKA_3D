@@ -21,6 +21,8 @@ export default function Home() {
   const [selected, setSelected] = useState<string | null>(null);
 
   const shareUrl = useMemo(() => project && typeof window !== "undefined" ? `${window.location.origin}/?project=${project.id}` : "", [project]);
+  const handleParts = useCallback((items: Part[]) => setParts(items), []);
+  const handleMeasure = useCallback((value: string) => setMeasurements(old => [...old, value]), []);
 
   const loadProject = useCallback(async (id: string) => {
     try {
@@ -119,7 +121,7 @@ export default function Home() {
       <section className="content-grid">
         <div className="viewer-panel">
           <div className="panel-heading"><div><span className="panel-kicker">3D ПРОСМОТР</span><h2>{project?.name || "Ожидание модели"}</h2></div><span className="view-tag">{project?.format.toUpperCase() || "NO MODEL"}</span></div>
-          <ModelViewer modelUrl={project?.modelUrl || null} format={project?.format || ""} measureMode={measureMode} onParts={setParts} onMeasure={value => setMeasurements(old => [...old, value])} />
+          <ModelViewer modelUrl={project?.modelUrl || null} format={project?.format || ""} measureMode={measureMode} onParts={handleParts} onMeasure={handleMeasure} />
           <div className="toolbar">
             <button className={measureMode ? "tool active" : "tool"} onClick={() => setMeasureMode(v => !v)}>⌁ Измерить</button>
             <button className="tool" onClick={() => window.dispatchEvent(new Event("kabinka3d:fit"))}>Вписать модель</button>

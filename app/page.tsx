@@ -6,7 +6,7 @@ import { QRCodeSVG } from "qrcode.react";
 
 const ModelViewer = dynamic(() => import("../components/ModelViewer"), { ssr: false });
 type Part = { id: string; name: string; visible: boolean; size?: [number, number, number] };
-type Project = { id: string; name: string; modelUrl: string; format: string; parts?: Part[]; bounds?: [number, number, number]; specUrl?: string | null };
+type Project = { id: string; name: string; modelUrl: string; format: string; parts?: Part[]; bounds?: [number, number, number]; specUrl?: string | null; warnings?: string[] };
 
 export default function Home() {
   const [project, setProject] = useState<Project | null>(null);
@@ -48,7 +48,7 @@ export default function Home() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || data.error || "Ошибка импорта");
       setProject(data); setParts(data.parts || []);
-      setMessage(data.format === "b3d" ? "B3D обработан серверным декодером" : "Файл загружен");
+      setMessage(data.warnings?.length ? `Импорт завершён с предупреждениями: ${data.warnings.join("; ")}` : data.format === "b3d" ? "B3D обработан серверным декодером" : "Файл загружен");
       window.history.replaceState({}, "", `/?project=${data.id}`);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Не удалось обработать файл");

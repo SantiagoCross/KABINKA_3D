@@ -8,7 +8,7 @@ import { jsPDF } from "jspdf";
 const ModelViewer = dynamic(() => import("../components/ModelViewer"), { ssr: false });
 
 type Part = { id: string; name: string; visible: boolean; size?: [number, number, number] };
-type Project = { id: string; name: string; modelUrl: string; format: string; parts?: Part[]; bounds?: [number, number, number] };
+type Project = { id: string; name: string; modelUrl: string; format: string; parts?: Part[]; bounds?: [number, number, number]; specUrl?: string | null };
 
 export default function Home() {
   const [project, setProject] = useState<Project | null>(null);
@@ -80,76 +80,22 @@ export default function Home() {
 
   function exportPdf() {
     if (!project) return;
-    const pdf = new jsPDF();
-    pdf.setFontSize(18);
-    pdf.text("KABINKA 3D — отчет проекта", 14, 18);
-    pdf.setFontSize(11);
-    pdf.text(`Проект: ${project.name}`, 14, 29);
-    pdf.text(`Формат: ${project.format.toUpperCase()}`, 14, 36);
-    if (project.bounds) pdf.text(`Габариты (мм): ${project.bounds.map(v => Math.round(v)).join(" × ")}`, 14, 43);
-    pdf.text("Состав модели:", 14, 55);
-    let y = 63;
-    parts.forEach((part, index) => {
-      const dims = part.size ? part.size.map(v => Math.round(v)).join(" × ") : "—";
-      const line = `${index + 1}. ${part.name} | ${dims} мм`;
-      if (y > 275) { pdf.addPage(); y = 18; }
-      pdf.text(line.slice(0, 110), 14, y);
-      y += 7;
-    });
-    measurements.forEach((item, index) => {
-      if (y > 275) { pdf.addPage(); y = 18; }
-      pdf.text(`Измерение ${index + 1}: ${item}`, 14, y);
-      y += 7;
-    });
-    pdf.save(`${project.name.replace(/[^a-z0-9а-яё_-]/gi, "_")}_KABINKA3D.pdf`);
+    const esc = (value: string) => value.replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch] || ch));
+    const rows = parts.map((part, index) => `<tr><td>${index+1}</td><td>${esc(part.name)}</td><td>${part.size ? part.size.map(v=>Math.round(v)).join(" × ") : "—"}</td></tr>`).join("");
+    const html = `<!doctype html><html lang="ru"><meta charset="utf-8"><title>${esc(project.name)} — KABINKA 3D</title><style>body{font:14px Arial,sans-serif;color:#172437;padding:28px}h1{font-size:22px}table{width:100%;border-collapse:collapse;margin-top:22px}th,td{border:1px solid #d9e0e8;padding:8px;text-align:left}th{background:#eef3f8}small{color:#718096}@media print{button{display:none}}</style><h1>KABINKA 3D — отчёт проекта</h1><p><b>Проект:</b> ${esc(project.name)}</p><p><b>Формат:</b> ${esc(project.format.toUpperCase())}</p>${project.bounds ? `<p><b>Габариты:</b> ${project.bounds.map(v=>Math.round(v)).join(" × ")} мм</p>` : ""}<h2>Состав модели</h2><table><thead><tr><th>№</th><th>Деталь</th><th>Габариты, мм</th></tr></thead><tbody>${rows}</tbody></table><p><small>Сформировано KABINKA 3D</small></p><button onclick="window.print()">Сохранить в PDF / Печать</button><script>setTimeout(()=>window.print(),400)<\/script></html>`;
+    const popup = window.open("", "_blank");
+    if (!popup) { setMessage("Разрешите всплывающие окна для экспорта PDF"); return; }
+    popup.document.open(); popup.document.write(html); popup.document.close();
   }
 
-  return (
-    <main className="workspace">
-      <header className="topbar">
-        <a className="brand" href="/"><span className="brand-mark">K</span><span>KABINKA <b>3D</b></span></a>
-        <span className="topbar-note">Онлайн-просмотр проектов БАЗИС-Мебельщик</span>
-        <span className="status"><i /> {busy ? "Обработка" : "Рабочая среда"}</span>
-      </header>
+  async function downloadSpec() {
+    if (!project?.specUrl) return;
+    const response = await fetch(project.specUrl);
+    if (!response.ok) { setMessage("Не удалось получить спецификацию"); return; }
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url; link.download = `${project.name}_spec.csv`; link.click();
+    URL.revokeObjectURL(url);
+  }
 
-      <section className="intro">
-        <div><p className="eyebrow">3D WORKSPACE</p><h1>Проект в объёме</h1><p className="subtitle">B3D · VRML · OBJ · STL · GLTF/GLB — просмотр, детали, размеры и документы.</p></div>
-        <label className="upload-button"><input type="file" accept=".b3d,.fr3d,.wrl,.vrml,.obj,.stl,.glb,.gltf" onChange={upload} disabled={busy} />{busy ? "Обработка…" : "＋ Загрузить проект"}</label>
-      </section>
-
-      <div className="status-line">{message}</div>
-      <section className="content-grid">
-        <div className="viewer-panel">
-          <div className="panel-heading"><div><span className="panel-kicker">3D ПРОСМОТР</span><h2>{project?.name || "Ожидание модели"}</h2></div><span className="view-tag">{project?.format.toUpperCase() || "NO MODEL"}</span></div>
-          <ModelViewer modelUrl={project?.modelUrl || null} format={project?.format || ""} measureMode={measureMode} onParts={handleParts} onMeasure={handleMeasure} />
-          <div className="toolbar">
-            <button className={measureMode ? "tool active" : "tool"} onClick={() => setMeasureMode(v => !v)}>⌁ Измерить</button>
-            <button className="tool" onClick={() => window.dispatchEvent(new Event("kabinka3d:fit"))}>Вписать модель</button>
-            <button className="tool" onClick={() => window.dispatchEvent(new Event("kabinka3d:reset"))}>Сбросить вид</button>
-            <span className="toolbar-hint">{measureMode ? "Выберите две точки на модели" : "ЛКМ — вращение · колесо — масштаб · ПКМ — панорама"}</span>
-          </div>
-          {measurements.length > 0 && <div className="measure-list"><b>Измерения</b>{measurements.map((m,i)=><span key={i}>{i+1}. {m}</span>)}<button onClick={()=>setMeasurements([])}>Очистить</button></div>}
-        </div>
-
-        <aside className="sidebar">
-          <div className="side-card"><span className="panel-kicker">СТРУКТУРА</span><h3>Детали модели <small>{parts.length}</small></h3>
-            {parts.length ? <div className="parts-list">{parts.map(part=><div className={selected===part.id?"part selected":"part"} key={part.id}>
-              <button className="part-name" onClick={()=>{setSelected(part.id);window.dispatchEvent(new CustomEvent("kabinka3d:select",{detail:{id:part.id}}));}}>{part.name}</button>
-              <button title={part.visible?"Скрыть":"Показать"} onClick={()=>void togglePart(part)}>{part.visible?"◉":"○"}</button>
-              <button title="Изолировать" onClick={()=>isolatePart(part)}>◎</button>
-            </div>)}</div> : <div className="empty-state"><span className="empty-icon">▤</span><b>Детали появятся после импорта</b><p>Выбирайте элементы, скрывайте и изолируйте их.</p></div>}
-          </div>
-          <div className="side-card"><span className="panel-kicker">ДОКУМЕНТЫ</span><h3>Экспорт и доступ</h3>
-            <button className="wide-action" disabled={!project} onClick={exportPdf}>⇩ Скачать PDF-отчёт</button>
-            <button className="wide-action" disabled={!project} onClick={()=>setShowQr(v=>!v)}>▦ QR-код / ссылка</button>
-            {showQr && project && <div className="qr-panel"><QRCodeSVG value={shareUrl} size={148} /><button onClick={()=>navigator.clipboard.writeText(shareUrl)}>Копировать ссылку</button><small>Ссылка откроет сохранённый проект на этом сервере.</small></div>}
-          </div>
-          <div className="side-card"><span className="panel-kicker">ИНФОРМАЦИЯ</span><h3>Габариты</h3>
-            {project?.bounds ? <div className="bounds">{project.bounds.map((v,i)=><span key={i}><b>{["X","Y","Z"][i]}</b>{Math.round(v)} мм</span>)}</div> : <p className="muted">Появятся после загрузки геометрии.</p>}
-          </div>
-        </aside>
-      </section>
-      <footer>© KABINKA.UZ · KABINKA 3D</footer>
-    </main>
-  );
-}

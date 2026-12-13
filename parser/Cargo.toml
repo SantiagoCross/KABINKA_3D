@@ -4,4 +4,4 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-dowel = { git = "https://github.com/shoman4eg/dowelcraft", branch = "main" }
+dowel = { git = "https://github.com/shoman4eg/dowelcraft", rev = "da5e497f6dbdd596f972f51e3c8b6273944d69c1" }

@@ -96,6 +96,7 @@ async def import_file(file: UploadFile = File(...)):
             detail = (result.stderr or result.stdout or "Ошибка декодирования B3D")[-1500:]
             raise HTTPException(422, detail)
         fmt = "b3d"
+        warnings = [line for line in result.stderr.splitlines() if line.startswith(("skipped_panels:", "lost_holes:"))]
     else:
         model = folder / f"model{suffix}"
         model.write_bytes(content)
@@ -107,7 +108,7 @@ async def import_file(file: UploadFile = File(...)):
     metadata = {
         "id": project_id, "name": Path(name).stem, "format": fmt,
         "modelUrl": f"/api/models/{project_id}", "bounds": bounds,
-        "parts": parts, "specUrl": f"/api/spec/{project_id}" if (folder / "spec.csv").exists() else None, "sourceName": name
+        "parts": parts, "warnings": warnings, "specUrl": f"/api/spec/{project_id}" if (folder / "spec.csv").exists() else None, "sourceName": name
     }
     (folder / "project.json").write_text(__import__("json").dumps(metadata, ensure_ascii=False), encoding="utf-8")
     return metadata

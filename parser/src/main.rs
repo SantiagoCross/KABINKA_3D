@@ -15,11 +15,12 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let input = Path::new(&args[1]);
     let output = Path::new(&args[2]);
     let spec = Path::new(&args[3]);
-    let job = dowel::job::Job::open(input)?;
-    let parts = dowel::job::parts(&job)?;
-    dowel::obj::save(output, &parts, job.project.as_ref(), &job.name)?;
+    let job = dowel::job::Job::open(input).map_err(std::io::Error::other)?;
+    let parts = dowel::job::parts(&job).map_err(std::io::Error::other)?;
+    dowel::obj::save(output, &parts, job.project.as_ref(), &job.name).map_err(std::io::Error::other)?;
     let rows = dowel::panel::spec(&job.panels);
-    dowel::write(spec, dowel::report::spec_csv(&rows))?;
+    let csv = dowel::report::spec_csv(&rows);
+    dowel::write(spec, csv.as_bytes())?;
     eprintln!("converted {} parts", parts.len());
     Ok(())
 }

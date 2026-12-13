@@ -1,0 +1,26 @@
+services:
+  parser:
+    build:
+      context: .
+      dockerfile: Dockerfile.parser
+    restart: unless-stopped
+    volumes:
+      - kabinka_projects:/data
+    expose:
+      - "8000"
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      PARSER_URL: http://parser:8000
+      NODE_ENV: production
+    ports:
+      - "3000:3000"
+    depends_on:
+      - parser
+
+volumes:
+  kabinka_projects:

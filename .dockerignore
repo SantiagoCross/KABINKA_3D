@@ -1,0 +1,9 @@
+node_modules
+.next
+.git
+.env*
+data
+*.b3d
+*.fr3d
+*.wrl
+*.obj

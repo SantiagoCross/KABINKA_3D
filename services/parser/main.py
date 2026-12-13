@@ -84,6 +84,7 @@ async def import_file(file: UploadFile = File(...)):
     source = folder / f"source{suffix}"
     source.write_bytes(content)
     fmt = suffix.lstrip(".")
+    warnings = []
     if suffix in {".b3d", ".fr3d"}:
         if suffix == ".fr3d":
             raise HTTPException(415, "Импорт FR3D пока не включён; используйте экспорт модели из БАЗИС в B3D или WRL")

@@ -24,4 +24,5 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo check --manifest-path parser/Cargo.toml
+      - run: cargo build --release --manifest-path parser/Cargo.toml
       - run: python -m py_compile services/parser/main.py

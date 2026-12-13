@@ -1,0 +1,7 @@
+[package]
+name = "kabinka-b3d"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+dowel = { git = "https://github.com/shoman4eg/dowelcraft", branch = "main" }

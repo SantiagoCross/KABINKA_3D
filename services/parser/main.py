@@ -133,7 +133,9 @@ def get_model(project_id: str):
         raise HTTPException(404, "Файл модели не найден")
     return FileResponse(candidates[0], filename=candidates[0].name)
 
-\n@app.get("/spec/{project_id}")
+
+
+@app.get("/spec/{project_id}")
 def get_spec(project_id: str):
     if not re.fullmatch(r"[a-f0-9]{32}", project_id):
         raise HTTPException(400, "Некорректный ID")

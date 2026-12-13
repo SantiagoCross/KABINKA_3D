@@ -4,7 +4,6 @@ RUN git clone --depth 1 https://github.com/shoman4eg/dowelcraft.git
 WORKDIR /src/dowelcraft
 COPY parser/Cargo.toml /tmp/kabinka-parser/Cargo.toml
 COPY parser/src /tmp/kabinka-parser/src
-RUN mkdir -p /tmp/kabinka-parser/src && cp /tmp/kabinka-parser/Cargo.toml /tmp/kabinka-parser/Cargo.toml
 WORKDIR /tmp/kabinka-parser
 RUN cargo build --release
 RUN install -D target/release/kabinka-b3d /out/kabinka-b3d
